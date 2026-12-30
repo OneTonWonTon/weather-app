@@ -19,5 +19,6 @@ Open-Meteo (forecast, air quality; free tier is for non-commercial use), US Nati
 
 ## Later
 
-- Phone app: the page is installable (icons, manifest, offline shell). It still needs HTTPS hosting to reach a phone. Then: Android Chrome menu → Install app; iPhone Safari → Share → Add to Home Screen.
+- Phone app: live at https://onetonwonton.github.io/weather-app/ (GitHub Pages). Android: Chrome menu → Install app. iPhone: Safari → Share → Add to Home Screen.
+- To publish changes: commit, then `git push` and `git subtree push --prefix static origin gh-pages`.
 - Home screen widget: needs native code (Android or iOS).

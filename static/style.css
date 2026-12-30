@@ -117,3 +117,7 @@ a { color: var(--accent); }
 .scroll { max-height: 360px; overflow-y: auto; }
 h3 { font-size: .95rem; margin: 12px 0 0; }
 .wash { text-align: center; }
+#wash-days { list-style: none; padding: 0; margin: 10px 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+#wash-days li { padding: 6px 0; border-radius: 12px; background: var(--card); font-size: .85rem; }
+#wash-days li.good { outline: 2px solid var(--accent); }
+#wash-days span { display: block; }

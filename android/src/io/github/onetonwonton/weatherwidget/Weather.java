@@ -10,22 +10,30 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.format.TextStyle;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /** The same free services the web app uses. */
 final class Weather {
+    static final int HOURS = 5;
+
     static final class Place {
         String name;
         double lat, lon;
     }
 
-    static final class Now {
-        int temperature;
-        int feels;
-        boolean fromNws;
-        int rainThisHour = -1; // -1 means the forecast gave no value
-        int rainNext12 = -1;
+    /** Everything the widget draws. */
+    static final class Report {
+        int temperature, feels, wind, code, rainNow = -1, rainNext12 = -1; // -1: no value
+        boolean day, fromNws;
+        String[] hourLabel = new String[HOURS];
+        String[] hourIcon = new String[HOURS];
+        int[] hourFeels = new int[HOURS];
+        String wash;
     }
 
     /** Returns null when the ZIP code does not exist. */
@@ -44,37 +52,83 @@ final class Weather {
         return place;
     }
 
-    static Now fetch(double lat, double lon) throws IOException, JSONException {
+    static String icon(int code, boolean day) {
+        if (code >= 95) return "⛈️";
+        if (code == 71 || code == 73 || code == 75 || code == 77 || code == 85 || code == 86) return "🌨️";
+        if (code >= 51) return "🌧️";
+        if (code >= 45 && code <= 48) return "🌫️";
+        if (code == 3) return "☁️";
+        if (code == 2) return day ? "⛅" : "☁️";
+        return day ? "☀️" : "🌙";
+    }
+
+    static Report fetch(double lat, double lon) throws IOException, JSONException {
         JSONObject data = get("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
-                + "&timezone=auto&forecast_days=2&temperature_unit=fahrenheit"
-                + "&current=temperature_2m,apparent_temperature&hourly=precipitation_probability");
+                + "&timezone=auto&forecast_days=13&temperature_unit=fahrenheit&wind_speed_unit=mph"
+                + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m"
+                + "&hourly=apparent_temperature,precipitation_probability,weather_code,is_day"
+                + "&daily=precipitation_probability_max,temperature_2m_max");
         JSONObject current = data.getJSONObject("current");
         JSONObject hourly = data.getJSONObject("hourly");
+        JSONObject daily = data.getJSONObject("daily");
         JSONArray times = hourly.getJSONArray("time");
         JSONArray chances = hourly.getJSONArray("precipitation_probability");
 
-        Now now = new Now();
-        now.temperature = (int) Math.round(current.getDouble("temperature_2m"));
-        now.feels = (int) Math.round(current.getDouble("apparent_temperature"));
+        Report report = new Report();
+        report.temperature = (int) Math.round(current.getDouble("temperature_2m"));
+        report.feels = (int) Math.round(current.getDouble("apparent_temperature"));
+        report.wind = (int) Math.round(current.getDouble("wind_speed_10m"));
+        report.code = current.getInt("weather_code");
+        report.day = current.getInt("is_day") == 1;
+
+        // Weather Service temperatures replace Open-Meteo's when it can be reached.
+        Map<String, Double> nws = new HashMap<>();
+        try {
+            useNws(report, nws, lat, lon);
+        } catch (Exception unavailable) {
+            nws.clear(); // the widget marks these as backup
+        }
+
         String thisHour = current.getString("time").substring(0, 13);
         for (int i = 0; i < times.length(); i++) {
             if (!times.getString(i).startsWith(thisHour)) continue;
-            if (!chances.isNull(i)) now.rainThisHour = chances.getInt(i);
+            if (!chances.isNull(i)) report.rainNow = chances.getInt(i);
             for (int j = i; j < Math.min(i + 12, chances.length()); j++) {
-                if (!chances.isNull(j)) now.rainNext12 = Math.max(now.rainNext12, chances.getInt(j));
+                if (!chances.isNull(j)) report.rainNext12 = Math.max(report.rainNext12, chances.getInt(j));
+            }
+            for (int slot = 0; slot < HOURS; slot++) {
+                int j = i + 1 + slot * 2; // every other hour, starting with the next one
+                String time = times.getString(j);
+                int hour = Integer.parseInt(time.substring(11, 13));
+                report.hourLabel[slot] = (hour % 12 == 0 ? 12 : hour % 12) + (hour < 12 ? " AM" : " PM");
+                report.hourIcon[slot] = icon(hourly.getJSONArray("weather_code").getInt(j),
+                        hourly.getJSONArray("is_day").getInt(j) == 1);
+                Double override = nws.get(time.substring(0, 13));
+                report.hourFeels[slot] = (int) Math.round(override != null ? override
+                        : hourly.getJSONArray("apparent_temperature").getDouble(j));
             }
             break;
         }
-        try {
-            useNws(now, lat, lon);
-        } catch (Exception unavailable) {
-            // Keep Open-Meteo's temperatures; the widget marks them as backup.
+
+        JSONArray dates = daily.getJSONArray("time");
+        double[] chance = new double[dates.length()];
+        double[] high = new double[dates.length()];
+        for (int i = 0; i < dates.length(); i++) {
+            chance[i] = daily.getJSONArray("precipitation_probability_max").optDouble(i, Double.NaN);
+            high[i] = daily.getJSONArray("temperature_2m_max").optDouble(i, Double.NaN);
         }
-        return now;
+        int best = CarWash.bestDay(chance, high);
+        if (best == 0) report.wash = "🚗 Good day to wash the car";
+        else if (best < 0) report.wash = "🚗 No good car wash day soon";
+        else report.wash = "🚗 Hold the car wash until " + (best == 1 ? "tomorrow"
+                : LocalDate.parse(dates.getString(best)).getDayOfWeek()
+                        .getDisplayName(TextStyle.SHORT, Locale.US));
+        return report;
     }
 
-    /** Temperature and feels-like from the Weather Service's forecast for this hour. */
-    private static void useNws(Now now, double lat, double lon) throws IOException, JSONException {
+    /** Fills in the current reading, and feels-like for each coming hour. */
+    private static void useNws(Report report, Map<String, Double> byHour, double lat, double lon)
+            throws IOException, JSONException {
         JSONObject point = get(String.format(Locale.US, "https://api.weather.gov/points/%.4f,%.4f", lat, lon));
         JSONArray periods = get(point.getJSONObject("properties").getString("forecastHourly"))
                 .getJSONObject("properties").getJSONArray("periods");
@@ -85,10 +139,14 @@ final class Weather {
             double temp = p.getDouble("temperature");
             double wind = Double.parseDouble(p.getString("windSpeed").split(" ")[0]);
             double humidity = p.getJSONObject("relativeHumidity").optDouble("value", 50);
-            now.temperature = (int) Math.round(temp);
-            now.feels = (int) Math.round(FeelsLike.of(temp, wind, humidity));
-            now.fromNws = true;
-            return;
+            double feels = FeelsLike.of(temp, wind, humidity);
+            byHour.put(p.getString("startTime").substring(0, 13), feels);
+            if (!report.fromNws) {
+                report.temperature = (int) Math.round(temp);
+                report.feels = (int) Math.round(feels);
+                report.wind = (int) Math.round(wind);
+                report.fromNws = true;
+            }
         }
     }
 

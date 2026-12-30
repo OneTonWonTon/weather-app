@@ -35,45 +35,65 @@ public class WeatherWidget extends AppWidgetProvider {
         }).start();
     }
 
+    private static final int[] HOUR = {R.id.hour0, R.id.hour1, R.id.hour2, R.id.hour3, R.id.hour4};
+    private static final int[] SKY = {R.id.sky0, R.id.sky1, R.id.sky2, R.id.sky3, R.id.sky4};
+    private static final int[] TEMP = {R.id.temp0, R.id.temp1, R.id.temp2, R.id.temp3, R.id.temp4};
+
     private static void update(Context context, AppWidgetManager manager, int id) {
         SharedPreferences prefs = prefs(context);
         String name = prefs.getString("name" + id, null);
         if (name == null) return; // not set up yet
 
-        String updated;
-        try {
-            Weather.Now now = Weather.fetch(
-                    Double.parseDouble(prefs.getString("lat" + id, "0")),
-                    Double.parseDouble(prefs.getString("lon" + id, "0")));
-            updated = DateFormat.getTimeFormat(context).format(new Date());
-            prefs.edit()
-                    .putString("temp" + id, "Actual " + now.temperature + "°F")
-                    .putString("feels" + id, now.feels + "°F")
-                    .putString("rain" + id, percent(now.rainThisHour) + " precip. this hour\n"
-                            + percent(now.rainNext12) + " peak next 12h")
-                    .putString("at" + id, updated)
-                    .apply();
-            updated = (now.fromNws ? "as of " : "backup, ") + updated + "  ↻";
-        } catch (Exception error) {
-            // Keep the last numbers, but say how old they are.
-            String last = prefs.getString("at" + id, null);
-            updated = last == null ? "No connection  ↻" : "Old: " + last + "  ↻";
-        }
-
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget);
         views.setTextViewText(R.id.place, name);
-        views.setTextViewText(R.id.actual, prefs.getString("temp" + id, "Actual --"));
-        views.setTextViewText(R.id.feels, prefs.getString("feels" + id, "--"));
-        views.setTextViewText(R.id.rain, prefs.getString("rain" + id, ""));
-        views.setTextViewText(R.id.updated, updated);
-        views.setContentDescription(R.id.feels, "Feels like " + prefs.getString("feels" + id, "unknown"));
-
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         views.setOnClickPendingIntent(R.id.updated,
                 PendingIntent.getBroadcast(context, id, updateIntent(context, id), flags));
         views.setOnClickPendingIntent(R.id.root,
                 PendingIntent.getActivity(context, id, new Intent(context, MainActivity.class), flags));
-        manager.updateAppWidget(id, views);
+
+        try {
+            Weather.Report report = Weather.fetch(
+                    Double.parseDouble(prefs.getString("lat" + id, "0")),
+                    Double.parseDouble(prefs.getString("lon" + id, "0")));
+            String time = DateFormat.getTimeFormat(context).format(new Date());
+            draw(views, report);
+            views.setTextViewText(R.id.updated, (report.fromNws ? "" : "backup · ") + time + "  ↻");
+            prefs.edit().putString("at" + id, time).apply();
+            manager.updateAppWidget(id, views);
+        } catch (Exception error) {
+            // Change only the bottom line of what's showing, and say how old it is.
+            String last = prefs.getString("at" + id, null);
+            views.setTextViewText(R.id.updated, last == null ? "No connection  ↻" : "Old: " + last + "  ↻");
+            if (last == null) manager.updateAppWidget(id, views);
+            else manager.partiallyUpdateAppWidget(id, views);
+        }
+    }
+
+    private static void draw(RemoteViews views, Weather.Report report) {
+        views.setInt(R.id.root, "setBackgroundResource", background(report.code, report.day));
+        views.setTextViewText(R.id.sky, Weather.icon(report.code, report.day));
+        views.setTextViewText(R.id.feels, report.feels + "°F");
+        views.setContentDescription(R.id.feels, "Feels like " + report.feels + " degrees");
+        views.setTextViewText(R.id.actual, "🌡️ Actual " + report.temperature + "°F");
+        views.setTextViewText(R.id.rain, "💧 Now " + percent(report.rainNow));
+        views.setTextViewText(R.id.peak, "☂️ 12h peak " + percent(report.rainNext12));
+        views.setTextViewText(R.id.wind, "💨 " + report.wind + " mph");
+        for (int i = 0; i < Weather.HOURS; i++) {
+            if (report.hourLabel[i] == null) continue;
+            views.setTextViewText(HOUR[i], report.hourLabel[i]);
+            views.setTextViewText(SKY[i], report.hourIcon[i]);
+            views.setTextViewText(TEMP[i], report.hourFeels[i] + "°");
+        }
+        views.setTextViewText(R.id.wash, report.wash);
+    }
+
+    private static int background(int code, boolean day) {
+        if (code >= 95) return R.drawable.bg_storm;
+        if (code == 71 || code == 73 || code == 75 || code == 77 || code == 85 || code == 86) return R.drawable.bg_snow;
+        if (code >= 51) return R.drawable.bg_rain;
+        if (code >= 2) return R.drawable.bg_cloudy;
+        return day ? R.drawable.bg_day : R.drawable.bg_night;
     }
 
     private static String percent(int value) {
@@ -84,7 +104,7 @@ public class WeatherWidget extends AppWidgetProvider {
     public void onDeleted(Context context, int[] ids) {
         SharedPreferences.Editor editor = prefs(context).edit();
         for (int id : ids) {
-            for (String key : new String[] {"name", "lat", "lon", "temp", "feels", "rain", "at"}) editor.remove(key + id);
+            for (String key : new String[] {"name", "lat", "lon", "at"}) editor.remove(key + id);
         }
         editor.apply();
     }

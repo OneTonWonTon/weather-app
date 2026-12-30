@@ -76,7 +76,7 @@ public class SetupActivity extends Activity {
                             .putString("name" + id, found.name + " " + code)
                             .putString("lat" + id, String.valueOf(found.lat))
                             .putString("lon" + id, String.valueOf(found.lon))
-                            .remove("temp" + id).remove("feels" + id).remove("rain" + id).remove("at" + id)
+                            .remove("at" + id)
                             .apply();
                     sendBroadcast(WeatherWidget.updateIntent(this, id));
                     setResult(RESULT_OK, result);

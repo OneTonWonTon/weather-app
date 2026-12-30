@@ -8,23 +8,47 @@ const Outlook = (() => {
 
   const iso = (date) => date.toISOString().slice(0, 10);
 
+  // A wash is worth it when that day and the two after it look dry, and it isn't
+  // freezing. Rain further out doesn't count against it.
+  const WET = 40; // % chance that counts as rain or snow
+  const DRY_DAYS = 3;
+
+  const isWet = (d, i) => (d.precipitation_probability_max[i] ?? 100) >= WET;
+  const isFrozen = (d, i) => d.temperature_2m_max[i] != null && d.temperature_2m_max[i] <= 32;
+
+  function dryRun(d, from) {
+    let i = from;
+    while (i < d.time.length && !isWet(d, i)) i++;
+    return i - from;
+  }
+
+  const goodDay = (d, i) => !isFrozen(d, i) && dryRun(d, i) >= DRY_DAYS;
+
   function carWash(d) {
-    const dayName = (i) => (i === 0 ? "today" : i === 1 ? "tomorrow" : fmt(d.time[i], { weekday: "long" }));
-    const chances = [0, 1, 2].map((i) => d.precipitation_probability_max[i] ?? 0);
-    const wet = chances.findIndex((c) => c >= 40);
-    if (wet >= 0) {
-      const kind = SNOW.includes(d.weather_code[wet]) ? "snow" : "rain or snow";
-      return { verdict: "Hold off", reason: `${pct(chances[wet])} chance of ${kind} ${dayName(wet)}.` };
+    const name = (i) => (i === 0 ? "today" : i === 1 ? "tomorrow"
+      : fmt(d.time[i], i < 7 ? { weekday: "long" } : { weekday: "long", month: "short", day: "numeric" }));
+    const kind = (i) => (SNOW.includes(d.weather_code[i]) ? "snow" : "rain or snow");
+    const likely = (i) => `${pct(d.precipitation_probability_max[i])} chance of ${kind(i)} ${name(i)}`;
+    const days = d.time.slice(0, 10).map((day, i) => ({ day, good: goodDay(d, i), wet: isWet(d, i) }));
+    const run = dryRun(d, 0);
+    const wetDay = d.precipitation_probability_max[run] != null
+      ? likely(run) : "";
+
+    if (goodDay(d, 0)) {
+      const after = wetDay ? `Dry for ${run} days. Next up: ${wetDay}.`
+        : `No rain or snow likely for at least ${run} days.`;
+      const low = d.temperature_2m_min[0];
+      const freeze = low != null && low <= 32 ? " It may freeze, so dry your door seals and locks." : "";
+      return { verdict: run >= 5 ? "Great day for a car wash" : "Yes, wash it today", reason: after + freeze, days };
     }
-    const high = d.temperature_2m_max[0], low = d.temperature_2m_min[0];
-    if (high != null && high <= 32) {
-      return { verdict: "Wait for a warmer day", reason: "It's freezing, so water can ice up your doors and locks." };
-    }
-    const freeze = low != null && low <= 32 ? " It may freeze, so dry your door seals and locks." : "";
-    const top = Math.max(...chances);
-    return top >= 20
-      ? { verdict: "Probably fine", reason: `Up to a ${pct(top)} chance of rain or snow in the next 3 days.${freeze}` }
-      : { verdict: "Good day for a car wash", reason: `Little chance of rain or snow in the next 3 days.${freeze}` };
+
+    const why = run < DRY_DAYS && wetDay ? `Not yet: ${wetDay}.`
+      : "It's freezing, so water can ice up your doors and locks.";
+    const best = days.findIndex((day) => day.good);
+    const next = best < 0 ? "No good wash day in the next 10 days."
+      : `Best day: ${name(best)}, with ${dryRun(d, best)} dry days from then.`;
+    const slush = best === 1 && SNOW.includes(d.weather_code[0]) ? " Roads may still be slushy." : "";
+    return { verdict: "Don't wash yet", reason: `${why} ${next}${slush}`, days };
   }
 
   // What the same week looked like in each of the last 5 years.
@@ -77,6 +101,14 @@ const Outlook = (() => {
     const wash = carWash(d);
     $("wash-verdict").textContent = wash.verdict;
     $("wash-reason").textContent = wash.reason;
+    $("wash-days").replaceChildren(...wash.days.map(({ day, good, wet }) => {
+      const item = el("li", good ? "good" : "");
+      const mark = good ? "✅" : wet ? "🌧️" : "✖️";
+      item.title = good ? "Good day to wash" : wet ? "Rain or snow likely" : "Too soon before rain, or freezing";
+      item.setAttribute("aria-label", `${fmt(day, { weekday: "long" })}: ${item.title}`);
+      item.append(el("span", "", fmt(day, { weekday: "short" })), el("span", "", mark));
+      return item;
+    }));
 
     // The last forecast day can arrive empty; past averages cover it instead.
     let end = 7;

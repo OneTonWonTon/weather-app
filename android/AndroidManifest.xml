@@ -3,9 +3,10 @@
     package="io.github.onetonwonton.weatherwidget">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Only for the app's Here tab; asked when you first tap it. -->
+    <!-- For the Here tab and widgets that follow the phone. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
     <application
         android:label="@string/app_name"

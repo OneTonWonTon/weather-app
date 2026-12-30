@@ -1,18 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Sized for 2x2 cells. Home screen widgets allow only a few view types. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/bg_cloudy" android:orientation="vertical"
-    android:gravity="center" android:padding="8dp">
+    android:background="@drawable/bg_day">
 
-    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical">
-        <TextView android:id="@+id/sky" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="18sp" android:textColor="#FFFFFF" android:maxLines="1" android:text="⛅" android:paddingEnd="4dp" />
-        <TextView android:id="@+id/place" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="#FFFFFF" android:maxLines="1" android:text="ZIP" android:textStyle="bold" />
+    <ImageView android:id="@+id/art" android:layout_width="76dp" android:layout_height="76dp"
+        android:layout_gravity="top|end" android:layout_margin="4dp"
+        android:src="@drawable/art_partly_day" android:importantForAccessibility="no" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:padding="12dp">
+        <TextView android:id="@+id/place" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FFFFFF" android:maxLines="1" android:text="ZIP" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#CFE0F5" android:maxLines="1" android:text="FEELS LIKE" />
+        <TextView android:id="@+id/feels" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="46sp" android:textColor="#FFFFFF" android:maxLines="1" android:text="--" android:textStyle="bold" android:includeFontPadding="false" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <TextView android:id="@+id/actual" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#FFFFFF" android:maxLines="1" android:text="Actual --" />
+            <TextView android:id="@+id/rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#BFE6FF" android:maxLines="1" android:text="Rain --" />
+        </LinearLayout>
+        <TextView android:id="@+id/updated" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#CFE0F5" android:maxLines="1" android:paddingTop="2dp" android:text="Tap to refresh" />
     </LinearLayout>
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#CFE0F5" android:maxLines="1" android:text="FEELS LIKE" />
-    <TextView android:id="@+id/feels" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="40sp" android:textColor="#FFFFFF" android:maxLines="1" android:text="--" android:textStyle="bold" android:includeFontPadding="false" />
-    <TextView android:id="@+id/actual" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#FFFFFF" android:maxLines="1" android:text="Actual --" />
-    <TextView android:id="@+id/rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#BFE6FF" android:maxLines="1" android:text="💧 --  ☂️ --" />
-    <TextView android:id="@+id/updated" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#CFE0F5" android:maxLines="1" android:text="Tap to refresh" android:gravity="center" android:paddingTop="3dp" />
-</LinearLayout>
+</FrameLayout>

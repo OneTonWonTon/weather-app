@@ -42,16 +42,6 @@ final class Weather {
         return place;
     }
 
-    static String icon(int code, boolean day) {
-        if (code >= 95) return "⛈️";
-        if (code == 71 || code == 73 || code == 75 || code == 77 || code == 85 || code == 86) return "🌨️";
-        if (code >= 51) return "🌧️";
-        if (code >= 45 && code <= 48) return "🌫️";
-        if (code == 3) return "☁️";
-        if (code == 2) return day ? "⛅" : "☁️";
-        return day ? "☀️" : "🌙";
-    }
-
     static Report fetch(double lat, double lon) throws IOException, JSONException {
         JSONObject data = get("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
                 + "&timezone=auto&forecast_days=2&temperature_unit=fahrenheit"

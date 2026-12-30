@@ -23,5 +23,5 @@ US National Weather Service (temperature, feels-like as wind chill or heat index
 
 - Phone app: live at https://onetonwonton.github.io/weather-app/ (GitHub Pages). Android: Chrome menu → Install app. iPhone: Safari → Share → Add to Home Screen.
 - To publish changes: commit, then `git push` and `git subtree push --prefix static origin gh-pages`.
-- Android app and widget in one package: `android/` (the app shows the published web app). Build with `python android/build.py`, which writes `android/build/feels-like.apk` (Android 10 or newer). Back up `android/debug.keystore`: updates only install over an app signed with the same key.
+- Android app and widget in one package: `android/` (the app shows the published web app). Build with `python android/build.py`, which writes `android/build/feels-like-v<version>.apk` (Android 10 or newer). Back up `android/debug.keystore`: updates only install over an app signed with the same key.
 - iPhone widget: not started.

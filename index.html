@@ -69,7 +69,19 @@
       <section class="card">
         <h2>7 days</h2>
         <p class="key muted">Highest hourly chance of precipitation · feels-like low and high</p>
-        <ul id="daily"></ul>
+        <ul id="daily" class="days"></ul>
+      </section>
+
+      <section class="card">
+        <h2>Days 8–30</h2>
+        <div class="scroll">
+          <h3>Longer-range forecast (less certain)</h3>
+          <p class="muted">Chance of precipitation · actual low and high</p>
+          <ul id="longer" class="days"></ul>
+          <h3>Typical for these dates</h3>
+          <p id="typical-note" class="muted"></p>
+          <ul id="typical" class="days"></ul>
+        </div>
       </section>
 
       <section class="card">
@@ -77,14 +89,21 @@
         <dl id="details"></dl>
       </section>
 
+      <section class="card wash">
+        <h2>🚗 Car wash?</h2>
+        <p id="wash-verdict" class="level"></p>
+        <p id="wash-reason"></p>
+      </section>
+
       <footer class="muted">
         <p id="updated"></p>
         <p>Rain chance, sky and air quality: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ·
-          Temperatures and alerts: US National Weather Service · ZIP lookup: Zippopotam.us</p>
+          Temperatures and alerts: US National Weather Service · ZIP lookup: Zippopotam.us · Location to ZIP: BigDataCloud</p>
       </footer>
     </div>
   </main>
   <script src="comfort.js"></script>
+  <script src="outlook.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

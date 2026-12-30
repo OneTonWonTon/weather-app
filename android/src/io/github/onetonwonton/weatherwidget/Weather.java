@@ -10,8 +10,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.time.OffsetDateTime;
+import java.util.Locale;
 
-/** The same two free services the web app uses. */
+/** The same free services the web app uses. */
 final class Weather {
     static final class Place {
         String name;
@@ -21,6 +23,7 @@ final class Weather {
     static final class Now {
         int temperature;
         int feels;
+        boolean fromNws;
         int rainThisHour = -1; // -1 means the forecast gave no value
         int rainNext12 = -1;
     }
@@ -62,13 +65,39 @@ final class Weather {
             }
             break;
         }
+        try {
+            useNws(now, lat, lon);
+        } catch (Exception unavailable) {
+            // Keep Open-Meteo's temperatures; the widget marks them as backup.
+        }
         return now;
+    }
+
+    /** Temperature and feels-like from the Weather Service's forecast for this hour. */
+    private static void useNws(Now now, double lat, double lon) throws IOException, JSONException {
+        JSONObject point = get(String.format(Locale.US, "https://api.weather.gov/points/%.4f,%.4f", lat, lon));
+        JSONArray periods = get(point.getJSONObject("properties").getString("forecastHourly"))
+                .getJSONObject("properties").getJSONArray("periods");
+        long time = System.currentTimeMillis();
+        for (int i = 0; i < periods.length(); i++) {
+            JSONObject p = periods.getJSONObject(i);
+            if (OffsetDateTime.parse(p.getString("endTime")).toInstant().toEpochMilli() <= time) continue;
+            double temp = p.getDouble("temperature");
+            double wind = Double.parseDouble(p.getString("windSpeed").split(" ")[0]);
+            double humidity = p.getJSONObject("relativeHumidity").optDouble("value", 50);
+            now.temperature = (int) Math.round(temp);
+            now.feels = (int) Math.round(FeelsLike.of(temp, wind, humidity));
+            now.fromNws = true;
+            return;
+        }
     }
 
     private static JSONObject get(String address) throws IOException, JSONException {
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
         connection.setConnectTimeout(4000);
         connection.setReadTimeout(4000);
+        // The Weather Service asks every client to identify itself.
+        connection.setRequestProperty("User-Agent", "weather-app-widget");
         try (InputStream in = connection.getInputStream()) {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             byte[] buffer = new byte[4096];

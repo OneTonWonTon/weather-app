@@ -56,7 +56,7 @@ public class WeatherWidget extends AppWidgetProvider {
                             + percent(now.rainNext12) + " peak next 12h")
                     .putString("at" + id, updated)
                     .apply();
-            updated = "as of " + updated + "  ↻";
+            updated = (now.fromNws ? "as of " : "backup, ") + updated + "  ↻";
         } catch (Exception error) {
             // Keep the last numbers, but say how old they are.
             String last = prefs.getString("at" + id, null);

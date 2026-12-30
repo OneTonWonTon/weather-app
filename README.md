@@ -15,7 +15,7 @@ Double-click `start.bat`, or run `python app.py --open`. It serves http://127.0.
 
 ## Data
 
-Open-Meteo (forecast, air quality; free tier is for non-commercial use), US National Weather Service (alerts), Zippopotam.us (ZIP lookup). No API keys.
+US National Weather Service (temperature, feels-like as wind chill or heat index, alerts), Open-Meteo (chance of precipitation, sky, other details, air quality; backup for temperatures; free tier is for non-commercial use), Zippopotam.us (ZIP lookup). No API keys.
 
 ## Later
 

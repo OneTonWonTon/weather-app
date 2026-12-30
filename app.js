@@ -44,15 +44,66 @@ function aqiWord(aqi) {
     : aqi <= 200 ? "Unhealthy" : aqi <= 300 ? "Very unhealthy" : "Hazardous";
 }
 
-function explainFeels(c) {
-  const diff = c.apparent_temperature - c.temperature_2m;
-  if (Math.abs(diff) < 3) return "Feels about the same as the actual temperature.";
-  if (diff < 0) {
-    const why = c.wind_speed_10m >= 6 ? "mostly the wind" : "the humidity, wind and sky conditions";
-    return `${Math.round(-diff)}°F colder than the actual temperature: ${why}.`;
+// The US National Weather Service formulas: wind chill when cold and breezy,
+// heat index when hot, otherwise the air temperature itself.
+function feelsLike(temp, wind, humidity) {
+  if (temp <= 50 && wind >= 3) {
+    const w = wind ** 0.16;
+    return 35.74 + 0.6215 * temp - 35.75 * w + 0.4275 * temp * w;
   }
-  const why = c.relative_humidity_2m >= 50 ? "mostly the humidity" : "mostly sun and still air";
-  return `${Math.round(diff)}°F warmer than the actual temperature: ${why}.`;
+  if (temp < 80) return temp;
+  const t = temp, r = humidity;
+  let index = -42.379 + 2.04901523 * t + 10.14333127 * r - 0.22475541 * t * r - 0.00683783 * t * t
+    - 0.05481717 * r * r + 0.00122874 * t * t * r + 0.00085282 * t * r * r - 0.00000199 * t * t * r * r;
+  if (r < 13 && t <= 112) index -= ((13 - r) / 4) * Math.sqrt((17 - Math.abs(t - 95)) / 17);
+  if (r > 85 && t <= 87) index += ((r - 85) / 10) * ((87 - t) / 5);
+  return index;
+}
+
+const periodFeels = (p) => feelsLike(p.temperature, parseFloat(p.windSpeed) || 0, p.relativeHumidity?.value ?? 50);
+
+async function nwsHourly(point) {
+  const meta = await getJSON(`https://api.weather.gov/points/${point}`);
+  const forecast = await getJSON(meta.properties.forecastHourly);
+  return forecast.properties.periods;
+}
+
+// Replaces Open-Meteo's temperatures with the Weather Service's. Rain chance and
+// everything else stay as they were. Returns false if there is nothing current.
+function useNWS(w, periods) {
+  const upcoming = (periods || []).filter((p) => Date.parse(p.endTime) > Date.now());
+  if (!upcoming.length) return false;
+  const c = w.current, h = w.hourly, d = w.daily;
+  c.temperature_2m = upcoming[0].temperature;
+  c.apparent_temperature = periodFeels(upcoming[0]);
+
+  const byHour = new Map(upcoming.map((p) => [p.startTime.slice(0, 13), p]));
+  h.apparent_temperature = h.time.map((t) => (byHour.has(t.slice(0, 13)) ? periodFeels(byHour.get(t.slice(0, 13))) : null));
+
+  d.time.forEach((day, i) => {
+    const hours = upcoming.filter((p) => p.startTime.startsWith(day));
+    // Today covers the hours left. A later day with much of it missing would show a wrong high or low.
+    const enough = i === 0 ? hours.length > 0 : hours.length >= 18;
+    const range = (values) => (enough ? [Math.min(...values), Math.max(...values)] : [null, null]);
+    [d.apparent_temperature_min[i], d.apparent_temperature_max[i]] = range(hours.map(periodFeels));
+    [d.temperature_2m_min[i], d.temperature_2m_max[i]] = range(hours.map((p) => p.temperature));
+  });
+  return true;
+}
+
+function explainFeels(c) {
+  const diff = Math.round(c.apparent_temperature) - Math.round(c.temperature_2m);
+  if (diff === 0) return "Feels the same as the actual temperature.";
+  return diff < 0
+    ? `${-diff}°F colder than the actual temperature because of the wind.`
+    : `${diff}°F warmer than the actual temperature because of heat and humidity.`;
+}
+
+// Used when the Weather Service can't be reached.
+function explainBackup(c) {
+  const diff = Math.round(c.apparent_temperature - c.temperature_2m);
+  return diff === 0 ? "Feels the same as the actual temperature."
+    : `${Math.abs(diff)}°F ${diff < 0 ? "colder" : "warmer"} than the actual temperature.`;
 }
 
 function loadFavorites() {
@@ -117,7 +168,7 @@ function el(tag, className, text) {
   return node;
 }
 
-function render(place, w, air) {
+function render(place, w, air, fromNWS) {
   const c = w.current, h = w.hourly, d = w.daily;
   const thisHour = c.time.slice(0, 13);
   const now = Math.max(0, h.time.findIndex((t) => t.startsWith(thisHour)));
@@ -127,8 +178,8 @@ function render(place, w, air) {
   const sky = describe(c.weather_code, c.is_day);
   $("condition").textContent = `${sky.icon} ${sky.text}`;
   $("actual").textContent = `Actual: ${deg(c.temperature_2m)}`;
-  $("range").textContent = `Today feels like ${deg(d.apparent_temperature_min[0])} to ${deg(d.apparent_temperature_max[0])}`;
-  $("why").textContent = explainFeels(c);
+  $("range").textContent = `${fromNWS ? "Rest of today" : "Today"} feels like ${deg(d.apparent_temperature_min[0])} to ${deg(d.apparent_temperature_max[0])}`;
+  $("why").textContent = fromNWS ? explainFeels(c) : explainBackup(c);
 
   $("rain-now").textContent = pct(h.precipitation_probability[now]);
   const next = h.precipitation_probability.slice(now, now + 12).filter((v) => v != null);
@@ -175,7 +226,7 @@ function render(place, w, air) {
     ["Precip. total today", `${d.precipitation_sum[0].toFixed(2)} in`],
     ["Sunrise", clock(d.sunrise[0])],
     ["Sunset", clock(d.sunset[0])],
-    ["Actual high / low", `${deg(d.temperature_2m_max[0])} / ${deg(d.temperature_2m_min[0])}`],
+    [fromNWS ? "High / low rest of today" : "Actual high / low", `${deg(d.temperature_2m_max[0])} / ${deg(d.temperature_2m_min[0])}`],
     ["Peak UV today", d.uv_index_max[0] == null ? "–" : `${Math.round(d.uv_index_max[0])}`],
   ];
   $("details").replaceChildren(...details.map(([name, value]) => {
@@ -184,7 +235,9 @@ function render(place, w, air) {
     return box;
   }));
 
-  $("updated").textContent = `Conditions as of ${clock(c.time)} local time`;
+  $("updated").textContent = `Conditions as of ${clock(c.time)} local time. ` + (fromNWS
+    ? "Temperatures: National Weather Service forecast for this hour."
+    : "The Weather Service is unavailable, so temperatures are from Open-Meteo.");
 }
 
 function renderAlerts(alerts) {
@@ -210,6 +263,7 @@ async function show(zip) {
 
   const point = `${place.lat.toFixed(4)},${place.lon.toFixed(4)}`;
   const extras = Promise.all([
+    nwsHourly(point).catch(() => null),
     getJSON("https://air-quality-api.open-meteo.com/v1/air-quality?" + new URLSearchParams({
       latitude: place.lat, longitude: place.lon, current: "us_aqi", timezone: "auto",
     })).catch(() => null),
@@ -217,9 +271,9 @@ async function show(zip) {
   ]);
 
   try {
-    const [forecast, [air, alerts]] = await Promise.all([getJSON(forecastURL(place)), extras]);
+    const [forecast, [periods, air, alerts]] = await Promise.all([getJSON(forecastURL(place)), extras]);
     if (id !== requestId) return; // a newer tab was picked meanwhile
-    render(place, forecast, air);
+    render(place, forecast, air, useNWS(forecast, periods));
     renderAlerts(alerts);
     loadedAt = Date.now();
     $("weather").hidden = false;

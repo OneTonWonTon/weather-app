@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="fx" aria-hidden="true"></div>
   <main>
     <nav id="tabs" aria-label="Saved ZIP codes"></nav>
 
@@ -25,6 +26,7 @@
 
     <div id="weather" hidden>
       <section id="alerts"></section>
+      <section id="warnings"></section>
 
       <section class="hero card">
         <div class="place">
@@ -41,6 +43,21 @@
           <div><strong id="rain-now"></strong><span>chance of precipitation this hour</span></div>
           <div><strong id="rain-next"></strong><span id="rain-next-label">highest hourly chance, next 12 hours</span></div>
         </div>
+      </section>
+
+      <section class="card comfort">
+        <h2>What to wear</h2>
+        <p id="level" class="level"></p>
+        <p id="wear"></p>
+        <p id="personal" class="muted"></p>
+        <p class="ask">How does it actually feel to you?</p>
+        <div id="vote" role="group" aria-label="Rate how it feels">
+          <button type="button" data-answer="-1">🥶 Colder</button>
+          <button type="button" data-answer="0">👍 Spot on</button>
+          <button type="button" data-answer="1">🥵 Warmer</button>
+        </div>
+        <p id="vote-note" class="muted" role="status"></p>
+        <button id="forget" type="button" hidden>Erase my ratings</button>
       </section>
 
       <section class="card">
@@ -67,6 +84,7 @@
       </footer>
     </div>
   </main>
+  <script src="comfort.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

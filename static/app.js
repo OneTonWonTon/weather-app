@@ -1,6 +1,7 @@
 "use strict";
 
 const STORE = "weather.favorites";
+const HERE = "weather.here"; // "1" while the Here tab is the one in use
 const $ = (id) => document.getElementById(id);
 
 // WMO weather codes used by Open-Meteo: [description, day icon, night icon]
@@ -88,7 +89,7 @@ function useNWS(w, periods) {
   const byHour = new Map(upcoming.map((p) => [p.startTime.slice(0, 13), p]));
   h.apparent_temperature = h.time.map((t) => (byHour.has(t.slice(0, 13)) ? periodFeels(byHour.get(t.slice(0, 13))) : null));
 
-  d.time.forEach((day, i) => {
+  d.time.slice(0, 7).forEach((day, i) => {
     const hours = upcoming.filter((p) => p.startTime.startsWith(day));
     // Today covers the hours left. A later day with much of it missing would show a wrong high or low.
     const enough = i === 0 ? hours.length > 0 : hours.length >= 18;
@@ -124,7 +125,10 @@ function loadFavorites() {
 }
 
 let favorites = loadFavorites();
-let current = favorites[0]?.zip || null;
+let current = localStorage.getItem(HERE) === "1" ? "here" : favorites[0]?.zip || null;
+let herePlace = null; // where the device is now
+let watchId = null;
+let lookingUp = false;
 let requestId = 0;
 let loadedAt = 0;
 
@@ -148,7 +152,7 @@ async function lookupZip(zip) {
 
 function forecastURL({ lat, lon }) {
   return "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
-    latitude: lat, longitude: lon, timezone: "auto", forecast_days: 7,
+    latitude: lat, longitude: lon, timezone: "auto", forecast_days: 16,
     temperature_unit: "fahrenheit", wind_speed_unit: "mph", precipitation_unit: "inch",
     current: "temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,"
       + "wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover",
@@ -158,15 +162,92 @@ function forecastURL({ lat, lon }) {
   });
 }
 
+function tab(label, selected, onclick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.setAttribute("aria-current", selected);
+  button.onclick = onclick;
+  return button;
+}
+
 function renderTabs() {
-  $("tabs").replaceChildren(...favorites.map((f) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = `${f.name} ${f.zip}`;
-    button.setAttribute("aria-current", f.zip === current);
-    button.onclick = () => show(f.zip);
-    return button;
-  }));
+  const hereLabel = herePlace?.zip ? `📍 Here ${herePlace.zip}` : "📍 Here";
+  $("tabs").replaceChildren(
+    tab(hereLabel, current === "here", startHere),
+    ...favorites.map((f) => tab(`${f.name} ${f.zip}`, f.zip === current, () => {
+      localStorage.setItem(HERE, "0");
+      show(f.zip);
+    })),
+  );
+}
+
+// Follows the device while the Here tab is open. Browsers only report location
+// while the page is running, not in the background.
+function startHere() {
+  if (!navigator.geolocation) {
+    $("status").textContent = "This browser can't share your location. Use a ZIP tab.";
+    return;
+  }
+  localStorage.setItem(HERE, "1");
+  current = "here";
+  renderTabs();
+  if (herePlace) show("here");
+  else {
+    requestId++;
+    $("weather").hidden = true;
+    $("status").textContent = "Finding your location…";
+  }
+  if (watchId == null) {
+    watchId = navigator.geolocation.watchPosition(onPosition, onPositionError,
+      { maximumAge: 60000, timeout: 20000 });
+  }
+}
+
+function stopHere() {
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  watchId = null;
+}
+
+function kmBetween(a, b) {
+  const x = (b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180);
+  return Math.hypot(x, b.lat - a.lat) * 111.2;
+}
+
+async function onPosition({ coords }) {
+  const spot = { lat: coords.latitude, lon: coords.longitude };
+  if (lookingUp || (herePlace && kmBetween(herePlace, spot) < 1)) return;
+  lookingUp = true;
+  let found = {};
+  try {
+    // This free service is only for the device's own current location.
+    found = await getJSON("https://api.bigdatacloud.net/data/reverse-geocode-client?" + new URLSearchParams({
+      latitude: spot.lat, longitude: spot.lon, localityLanguage: "en",
+    }));
+  } catch {
+    // The weather still works from the coordinates, just without a ZIP.
+  }
+  lookingUp = false;
+  herePlace = {
+    ...spot,
+    zip: (found.postcode || "").slice(0, 5),
+    name: found.city || found.locality || "Your location",
+    state: (found.principalSubdivisionCode || "").replace("US-", ""),
+  };
+  if (current === "here") show("here");
+}
+
+function onPositionError(error) {
+  const denied = error.code === 1;
+  if (denied) {
+    stopHere();
+    localStorage.setItem(HERE, "0");
+  }
+  if (current !== "here" || (herePlace && !denied)) return;
+  $("weather").hidden = true;
+  $("status").textContent = denied
+    ? "Location is blocked for this site. Allow it in your browser's site settings, or use a ZIP tab."
+    : "Couldn't find your location yet. Make sure location is on, or use a ZIP tab.";
 }
 
 function el(tag, className, text) {
@@ -184,8 +265,11 @@ function render(place, w, air, fromNWS) {
   document.body.dataset.sky = skyName(c.weather_code);
   document.body.dataset.time = c.is_day ? "day" : "night";
   Comfort.show(w, now);
+  Outlook.show(place, w);
 
-  $("place").textContent = `${place.name}, ${place.state} ${place.zip}`;
+  const here = current === "here";
+  $("place").textContent = `${here ? "📍 " : ""}${[place.name, place.state].filter(Boolean).join(", ")} ${place.zip}`;
+  $("remove").textContent = here ? "Turn off" : "Remove";
   $("feels").textContent = deg(c.apparent_temperature);
   const sky = describe(c.weather_code, c.is_day);
   $("condition").textContent = `${sky.icon} ${sky.text}`;
@@ -209,7 +293,7 @@ function render(place, w, air, fromNWS) {
     return box;
   }));
 
-  $("daily").replaceChildren(...d.time.map((day, i) => {
+  $("daily").replaceChildren(...d.time.slice(0, 7).map((day, i) => {
     const row = el("li");
     const sky = describe(d.weather_code[i]);
     const icon = el("span", "", sky.icon);
@@ -265,8 +349,9 @@ function renderAlerts(alerts) {
 }
 
 async function show(zip) {
-  const place = favorites.find((f) => f.zip === zip);
+  const place = zip === "here" ? herePlace : favorites.find((f) => f.zip === zip);
   if (!place) return;
+  if (zip !== "here") stopHere();
   const id = ++requestId;
   if (zip !== current) $("weather").hidden = true;
   current = zip;
@@ -315,10 +400,25 @@ $("add-form").onsubmit = async (event) => {
     }
   }
   $("zip").value = "";
+  localStorage.setItem(HERE, "0");
   show(zip);
 };
 
 $("remove").onclick = () => {
+  if (current === "here") {
+    stopHere();
+    localStorage.setItem(HERE, "0");
+    herePlace = null;
+    requestId++;
+    $("weather").hidden = true;
+    current = null;
+    if (favorites[0]) show(favorites[0].zip);
+    else {
+      renderTabs();
+      $("status").textContent = "Add a ZIP code, or tap 📍 Here.";
+    }
+    return;
+  }
   const index = favorites.findIndex((f) => f.zip === current);
   favorites.splice(index, 1);
   save();
@@ -329,7 +429,7 @@ $("remove").onclick = () => {
   if (next) show(next.zip);
   else {
     renderTabs();
-    $("status").textContent = "Add a ZIP code to get started.";
+    $("status").textContent = "Add a ZIP code, or tap 📍 Here.";
   }
 };
 
@@ -342,5 +442,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // Ask the browser not to clear the saved ZIP codes when space runs low.
 navigator.storage?.persist?.();
 
-if (current) show(current);
-else $("status").textContent = "Add a ZIP code to get started.";
+if (current === "here") startHere();
+else if (current) show(current);
+else {
+  renderTabs();
+  $("status").textContent = "Add a ZIP code, or tap 📍 Here.";
+}

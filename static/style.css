@@ -103,9 +103,9 @@ button:active { transform: scale(.95); }
 .hour .temp { font-weight: 600; }
 .pop { color: var(--rain); font-size: .85rem; }
 
-#daily { list-style: none; padding: 0; margin: 8px 0 0; }
-#daily li { display: grid; grid-template-columns: 1fr 2rem 3rem 7.5rem; gap: 8px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
-#daily li span:last-child { text-align: right; font-weight: 600; }
+.days { list-style: none; padding: 0; margin: 8px 0 0; }
+.days li { display: grid; grid-template-columns: 1fr 2rem 3rem 7.5rem; gap: 8px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.days li span:last-child { text-align: right; font-weight: 600; }
 
 dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
 dl div { background: var(--card); border-radius: 14px; padding: 10px 12px; }
@@ -113,3 +113,7 @@ dt { font-size: .8rem; color: var(--muted); }
 dd { margin: 0; font-size: 1.15rem; font-weight: 600; }
 footer { text-align: center; padding-top: 8px; }
 a { color: var(--accent); }
+ 
+.scroll { max-height: 360px; overflow-y: auto; }
+h3 { font-size: .95rem; margin: 12px 0 0; }
+.wash { text-align: center; }

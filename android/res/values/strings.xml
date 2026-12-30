@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Feels Like</string>
+    <string name="widget_description">Feels-like temperature and chance of precipitation</string>
+</resources>

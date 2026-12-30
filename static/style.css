@@ -38,7 +38,8 @@ button { cursor: pointer; border: 1px solid var(--line); background: var(--card)
 #remove { font-size: .8rem; color: var(--muted); }
 .hero { text-align: center; }
 .hero .place { text-align: left; }
-.label { margin: 14px 0 0; text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; color: var(--muted); }
+.actual { margin: 14px 0 0; font-size: 1.5rem; font-weight: 600; }
+.label { margin: 8px 0 0; text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; color: var(--muted); }
 .feels { font-size: 6rem; font-weight: 700; line-height: 1.05; margin: 0; }
 .condition { font-size: 1.15rem; margin: 0 0 4px; }
 .rain { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -50,7 +51,7 @@ button { cursor: pointer; border: 1px solid var(--line); background: var(--card)
 .alert p { white-space: pre-line; font-size: .9rem; }
 
 .hourly { display: flex; gap: 4px; overflow-x: auto; }
-.hour { flex: 0 0 58px; text-align: center; padding: 6px 0; }
+.hour { flex: 0 0 62px; text-align: center; padding: 6px 0; }
 .hour span { display: block; }
 .hour .time { font-size: .8rem; color: var(--muted); }
 .hour .icon { font-size: 1.4rem; }
@@ -58,7 +59,7 @@ button { cursor: pointer; border: 1px solid var(--line); background: var(--card)
 .pop { color: var(--rain); font-size: .85rem; }
 
 #daily { list-style: none; padding: 0; margin: 6px 0 0; }
-#daily li { display: grid; grid-template-columns: 1fr 2rem 3rem 5.5rem; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+#daily li { display: grid; grid-template-columns: 1fr 2rem 3rem 7.5rem; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 #daily li span:last-child { text-align: right; font-weight: 600; }
 
 dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 0; }

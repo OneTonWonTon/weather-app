@@ -1,2 +1,5 @@
 .claude/
 __pycache__/
+android/sdk/
+android/build/
+android/debug.keystore

@@ -22,7 +22,7 @@ function describe(code, isDay = 1) {
   return { text, icon: isDay ? day : night || day };
 }
 
-const deg = (v) => (v == null ? "–" : `${Math.round(v)}°`);
+const deg = (v) => (v == null ? "–" : `${Math.round(v)}°F`);
 const pct = (v) => (v == null ? "–" : `${Math.round(v)}%`);
 
 // Times arrive as local wall-clock strings ("2026-12-29T14:00") for the ZIP's
@@ -46,13 +46,13 @@ function aqiWord(aqi) {
 
 function explainFeels(c) {
   const diff = c.apparent_temperature - c.temperature_2m;
-  if (Math.abs(diff) < 3) return "Feels about the same as the thermometer reads.";
+  if (Math.abs(diff) < 3) return "Feels about the same as the actual temperature.";
   if (diff < 0) {
     const why = c.wind_speed_10m >= 6 ? "mostly the wind" : "the humidity, wind and sky conditions";
-    return `${Math.round(-diff)}° colder than the thermometer: ${why}.`;
+    return `${Math.round(-diff)}°F colder than the actual temperature: ${why}.`;
   }
   const why = c.relative_humidity_2m >= 50 ? "mostly the humidity" : "mostly sun and still air";
-  return `${Math.round(diff)}° warmer than the thermometer: ${why}.`;
+  return `${Math.round(diff)}°F warmer than the actual temperature: ${why}.`;
 }
 
 function loadFavorites() {
@@ -126,7 +126,8 @@ function render(place, w, air) {
   $("feels").textContent = deg(c.apparent_temperature);
   const sky = describe(c.weather_code, c.is_day);
   $("condition").textContent = `${sky.icon} ${sky.text}`;
-  $("actual").textContent = `Thermometer: ${deg(c.temperature_2m)} · Today feels like ${deg(d.apparent_temperature_min[0])} to ${deg(d.apparent_temperature_max[0])}`;
+  $("actual").textContent = `Actual: ${deg(c.temperature_2m)}`;
+  $("range").textContent = `Today feels like ${deg(d.apparent_temperature_min[0])} to ${deg(d.apparent_temperature_max[0])}`;
   $("why").textContent = explainFeels(c);
 
   $("rain-now").textContent = pct(h.precipitation_probability[now]);

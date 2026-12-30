@@ -12,6 +12,7 @@ Double-click `start.bat`, or run `python app.py --open`. It serves http://127.0.
 - Chance of precipitation: this hour, next 12 hours, hourly and daily
 - 24-hour and 7-day forecasts, weather alerts, humidity, wind, UV, air quality and more
 - Saved ZIP code tabs (stored in the browser)
+- What to wear, adjusted by your comfort ratings (stored on the device), and severe weather warnings that ratings never change
 
 ## Data
 

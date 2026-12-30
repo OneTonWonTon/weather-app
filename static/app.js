@@ -31,6 +31,14 @@ const asUTC = (s) => new Date((s.length === 10 ? `${s}T00:00` : s) + "Z");
 const fmt = (s, opts) => asUTC(s).toLocaleString("en-US", { ...opts, timeZone: "UTC" });
 const clock = (s) => fmt(s, { hour: "numeric", minute: "2-digit" });
 
+// Picks the background and the falling rain or snow.
+function skyName(code) {
+  if (code >= 95) return "storm";
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return "snow";
+  if (code >= 51) return "rain";
+  return code >= 2 ? "cloudy" : "clear";
+}
+
 function compass(degrees) {
   return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(degrees / 45) % 8];
 }
@@ -172,6 +180,10 @@ function render(place, w, air, fromNWS) {
   const c = w.current, h = w.hourly, d = w.daily;
   const thisHour = c.time.slice(0, 13);
   const now = Math.max(0, h.time.findIndex((t) => t.startsWith(thisHour)));
+
+  document.body.dataset.sky = skyName(c.weather_code);
+  document.body.dataset.time = c.is_day ? "day" : "night";
+  Comfort.show(w, now);
 
   $("place").textContent = `${place.name}, ${place.state} ${place.zip}`;
   $("feels").textContent = deg(c.apparent_temperature);

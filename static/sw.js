@@ -2,9 +2,9 @@
 
 // Keeps a copy of the app's own files so it opens without a connection.
 // Weather data is never cached: an old forecast shown as current would mislead.
-const CACHE = "weather-shell-v1";
+const CACHE = "weather-shell-v2";
 const SHELL = [
-  "./", "index.html", "style.css", "app.js", "manifest.webmanifest",
+  "./", "index.html", "style.css", "app.js", "comfort.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
 ];
 

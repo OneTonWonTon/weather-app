@@ -35,17 +35,14 @@ public class WeatherWidget extends AppWidgetProvider {
         }).start();
     }
 
-    private static final int[] HOUR = {R.id.hour0, R.id.hour1, R.id.hour2, R.id.hour3, R.id.hour4};
-    private static final int[] SKY = {R.id.sky0, R.id.sky1, R.id.sky2, R.id.sky3, R.id.sky4};
-    private static final int[] TEMP = {R.id.temp0, R.id.temp1, R.id.temp2, R.id.temp3, R.id.temp4};
-
     private static void update(Context context, AppWidgetManager manager, int id) {
         SharedPreferences prefs = prefs(context);
         String name = prefs.getString("name" + id, null);
         if (name == null) return; // not set up yet
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget);
-        views.setTextViewText(R.id.place, name);
+        // Saved as "Town 12345"; the small widget shows just the ZIP code.
+        views.setTextViewText(R.id.place, name.substring(name.lastIndexOf(' ') + 1));
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         views.setOnClickPendingIntent(R.id.updated,
                 PendingIntent.getBroadcast(context, id, updateIntent(context, id), flags));
@@ -75,17 +72,8 @@ public class WeatherWidget extends AppWidgetProvider {
         views.setTextViewText(R.id.sky, Weather.icon(report.code, report.day));
         views.setTextViewText(R.id.feels, report.feels + "°F");
         views.setContentDescription(R.id.feels, "Feels like " + report.feels + " degrees");
-        views.setTextViewText(R.id.actual, "🌡️ Actual " + report.temperature + "°F");
-        views.setTextViewText(R.id.rain, "💧 Now " + percent(report.rainNow));
-        views.setTextViewText(R.id.peak, "☂️ 12h peak " + percent(report.rainNext12));
-        views.setTextViewText(R.id.wind, "💨 " + report.wind + " mph");
-        for (int i = 0; i < Weather.HOURS; i++) {
-            if (report.hourLabel[i] == null) continue;
-            views.setTextViewText(HOUR[i], report.hourLabel[i]);
-            views.setTextViewText(SKY[i], report.hourIcon[i]);
-            views.setTextViewText(TEMP[i], report.hourFeels[i] + "°");
-        }
-        views.setTextViewText(R.id.wash, report.wash);
+        views.setTextViewText(R.id.actual, "Actual " + report.temperature + "°F");
+        views.setTextViewText(R.id.rain, "💧 " + percent(report.rainNow) + "  ☂️ " + percent(report.rainNext12));
     }
 
     private static int background(int code, boolean day) {

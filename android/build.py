@@ -47,7 +47,7 @@ def main():
     run(tools / "aapt2", "link", "-o", BUILD / "base.apk", "-I", android_jar,
         "--manifest", HERE / "AndroidManifest.xml", "--java", BUILD / "gen",
         "--min-sdk-version", "29", "--target-sdk-version", "34",
-        "--version-code", "5", "--version-name", "1.4", BUILD / "res.zip")
+        "--version-code", "6", "--version-name", "1.5", BUILD / "res.zip")
 
     sources = [*HERE.glob("src/**/*.java"), *BUILD.glob("gen/**/*.java")]
     run(jdk / "javac", "-encoding", "utf-8", "-source", "11", "-target", "11", "-Xlint:-options",

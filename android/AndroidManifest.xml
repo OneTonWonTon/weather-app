@@ -3,6 +3,9 @@
     package="io.github.onetonwonton.weatherwidget">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Only for the app's Here tab; asked when you first tap it. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <application
         android:label="@string/app_name"
@@ -10,12 +13,20 @@
         android:allowBackup="false"
         android:theme="@android:style/Theme.DeviceDefault.DayNight">
 
-        <!-- Opened from the app list (shows how to add the widget) and when a widget is set up. -->
-        <activity android:name=".SetupActivity" android:exported="true">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+
+        <!-- Asks for a ZIP code when a widget is added. -->
+        <activity android:name=".SetupActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>

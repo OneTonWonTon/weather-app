@@ -1,4 +1,4 @@
-"""Build the Android widget into android/build/feels-like.apk, without Gradle.
+"""Build the Android app and widget into android/build/feels-like.apk, without Gradle.
 
     python android/build.py
 
@@ -47,7 +47,7 @@ def main():
     run(tools / "aapt2", "link", "-o", BUILD / "base.apk", "-I", android_jar,
         "--manifest", HERE / "AndroidManifest.xml", "--java", BUILD / "gen",
         "--min-sdk-version", "29", "--target-sdk-version", "34",
-        "--version-code", "3", "--version-name", "1.2", BUILD / "res.zip")
+        "--version-code", "4", "--version-name", "1.3", BUILD / "res.zip")
 
     sources = [*HERE.glob("src/**/*.java"), *BUILD.glob("gen/**/*.java")]
     run(jdk / "javac", "-encoding", "utf-8", "-source", "11", "-target", "11", "-Xlint:-options",

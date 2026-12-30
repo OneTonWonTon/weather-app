@@ -29,8 +29,7 @@ public class SetupActivity extends Activity {
         setContentView(layout);
 
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
-            message.setText("To add the widget, touch and hold an empty spot on your home screen, "
-                    + "choose Widgets, then Feels Like.");
+            finish(); // only used for setting up a widget
             return;
         }
 

@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
 import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 
@@ -14,8 +13,6 @@ import java.util.Date;
 
 /** Each widget has its own ZIP code. Tap the bottom line to refresh, anywhere else to open the app. */
 public class WeatherWidget extends AppWidgetProvider {
-    private static final String APP_URL = "https://onetonwonton.github.io/weather-app/";
-
     static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences("widgets", Context.MODE_PRIVATE);
     }
@@ -75,7 +72,7 @@ public class WeatherWidget extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.updated,
                 PendingIntent.getBroadcast(context, id, updateIntent(context, id), flags));
         views.setOnClickPendingIntent(R.id.root,
-                PendingIntent.getActivity(context, id, new Intent(Intent.ACTION_VIEW, Uri.parse(APP_URL)), flags));
+                PendingIntent.getActivity(context, id, new Intent(context, MainActivity.class), flags));
         manager.updateAppWidget(id, views);
     }
 

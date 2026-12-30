@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d4f91">
+  <title>Weather</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Weather">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <nav id="tabs" aria-label="Saved ZIP codes"></nav>
+
+    <form id="add-form" autocomplete="off">
+      <input id="zip" inputmode="numeric" maxlength="5" placeholder="ZIP code" aria-label="ZIP code">
+      <button type="submit">Add</button>
+    </form>
+
+    <p id="status" role="status"></p>
+
+    <div id="weather" hidden>
+      <section id="alerts"></section>
+
+      <section class="hero card">
+        <div class="place">
+          <h1 id="place"></h1>
+          <button id="remove" type="button">Remove</button>
+        </div>
+        <p class="label">Feels like</p>
+        <p id="feels" class="feels"></p>
+        <p id="condition" class="condition"></p>
+        <p id="actual" class="muted"></p>
+        <p id="why" class="muted"></p>
+        <div class="rain">
+          <div><strong id="rain-now"></strong><span>chance of precipitation this hour</span></div>
+          <div><strong id="rain-next"></strong><span id="rain-next-label">highest hourly chance, next 12 hours</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Next 24 hours</h2>
+        <p class="key muted">Feels like · chance of precipitation</p>
+        <div id="hourly" class="hourly"></div>
+      </section>
+
+      <section class="card">
+        <h2>7 days</h2>
+        <p class="key muted">Highest hourly chance of precipitation · feels-like low and high</p>
+        <ul id="daily"></ul>
+      </section>
+
+      <section class="card">
+        <h2>Details</h2>
+        <dl id="details"></dl>
+      </section>
+
+      <footer class="muted">
+        <p id="updated"></p>
+        <p>Forecast and air quality: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ·
+          Alerts: US National Weather Service · ZIP lookup: Zippopotam.us</p>
+      </footer>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
